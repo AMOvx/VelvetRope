@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="VelvetRope: only the apps on your list get internet">
+  <defs>
+    <radialGradient id="glow" cx="0.72" cy="0" r="0.9">
+      <stop offset="0" stop-color="#c42b49" stop-opacity=".75"/>
+      <stop offset=".55" stop-color="#7a1630" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#17121a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0" x2="1">
+      <stop offset="0" stop-color="#f3cc79"/>
+      <stop offset=".55" stop-color="#e7b85c"/>
+      <stop offset="1" stop-color="#b78431"/>
+    </linearGradient>
+    <linearGradient id="carpet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5c1024" stop-opacity="0"/>
+      <stop offset="1" stop-color="#5c1024" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" rx="20" fill="#17121a"/>
+  <rect width="1280" height="400" rx="20" fill="url(#glow)"/>
+  <path d="M660 400 L760 250 L1180 250 L1280 400 Z" fill="url(#carpet)"/>
+  <ellipse cx="960" cy="322" rx="290" ry="16" fill="#000" opacity=".28"/>
+
+  <!-- stanchions and rope -->
+  <g fill="url(#brass)">
+    <rect x="752" y="150" width="20" height="160" rx="9"/>
+    <circle cx="762" cy="138" r="24"/>
+    <rect x="718" y="302" width="88" height="18" rx="9"/>
+    <rect x="1148" y="150" width="20" height="160" rx="9"/>
+    <circle cx="1158" cy="138" r="24"/>
+    <rect x="1114" y="302" width="88" height="18" rx="9"/>
+  </g>
+  <rect x="764" y="154" width="6" height="150" fill="#000" opacity=".18"/>
+  <rect x="1160" y="154" width="6" height="150" fill="#000" opacity=".18"/>
+  <path d="M762 150 C 860 262, 1060 262, 1158 150" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="20" stroke-linecap="round" transform="translate(0 8)"/>
+  <path d="M762 150 C 860 262, 1060 262, 1158 150" fill="none" stroke="#ffe3a6" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- the guest list -->
+  <g font-family="Bahnschrift, 'Segoe UI', sans-serif" font-size="17" fill="#f3ebe5">
+    <rect x="884" y="64" width="152" height="50" rx="12" fill="#2a212d" stroke="#3a2f3e"/>
+    <circle cx="908" cy="89" r="7" fill="#3ddc84"/>
+    <text x="924" y="95">game.exe</text>
+  </g>
+
+  <g font-family="Bahnschrift, 'Segoe UI Variable Display', 'Segoe UI', sans-serif">
+    <text x="80" y="176" font-size="88" font-weight="600" fill="#f3ebe5" letter-spacing="-1">VelvetRope</text>
+    <text x="84" y="228" font-size="28" fill="#d9c9c2">Only the apps on your list get internet.</text>
+    <text x="84" y="266" font-size="28" fill="#a8999f">Everything else waits behind the rope.</text>
+  </g>
+  <g font-family="'Segoe UI', sans-serif" font-size="17" fill="#a8999f">
+    <text x="84" y="334">Windows 10 / 11</text>
+    <text x="236" y="334">Windows Filtering Platform</text>
+    <text x="470" y="334">MIT</text>
+  </g>
+  <g fill="#e7b85c"><circle cx="223" cy="328" r="3"/><circle cx="456" cy="328" r="3"/></g>
+</svg>

@@ -3,8 +3,8 @@
 version = 4
 
 [[package]]
-name = "InternetController_Setup"
-version = "2.0.0"
+name = "VelvetRope_Setup"
+version = "3.0.0"
 dependencies = [
  "rfd",
  "winreg",

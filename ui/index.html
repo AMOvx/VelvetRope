@@ -1,395 +1,612 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Internet Controller — by AMOx</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VelvetRope</title>
 <style>
-  :root {
-    --blue: #00a8ff;
-    --cyan: #28e5ff;
-    --indigo: #5b7cfa;
-    --amber: #ffb830;
-    --crimson: #ff3b5c;
-    --text: #eef6ff;
-    --muted: #8ea9c4;
-    --glass-border: rgba(130, 210, 255, 0.22);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #030812; color: var(--text);
-    font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  }
-  #liquidBlueBg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
-  .shell {
-    position: relative; z-index: 2;
-    display: grid; grid-template-rows: auto 1fr 112px;
-    gap: 12px; height: 100vh; padding: 16px 18px;
-  }
-  .glass {
-    position: relative;
-    background: linear-gradient(135deg, rgba(100,200,255,0.10) 0%, rgba(8,18,34,0.56) 50%, rgba(40,140,255,0.05) 100%);
-    backdrop-filter: blur(26px) saturate(195%) contrast(1.06);
-    border: 1px solid var(--glass-border);
-    border-radius: 16px;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.48), inset 0 1px 1px rgba(180,235,255,0.28);
-    overflow: hidden;
-    transition: border-color 0.25s ease;
-  }
-  .glass::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(360px circle at var(--lx, 50%) var(--ly, 50%), rgba(40,229,255,0.18), rgba(0,168,255,0.06) 38%, transparent 70%);
-  }
-  .glass::after {
-    content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(180,235,255,0.6), transparent);
-    pointer-events: none;
-  }
-  .glass:hover { border-color: rgba(40, 229, 255, 0.48); }
+:root {
+  --bg: #17121a; --surface: #201922; --raised: #2a212d; --line: #3a2f3e; --line-soft: #2c232f;
+  --text: #f3ebe5; --muted: #a8999f; --faint: #75676d;
+  --velvet: #c42b49; --brass: #e7b85c; --brass-soft: rgba(231,184,92,.14);
+  --on: #3ddc84; --on-soft: rgba(61,220,132,.12); --warn: #f0a35b; --err: #ff6b7d;
+  --radius: 14px; --radius-s: 9px;
+  --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f6f1ee; --surface: #ffffff; --raised: #f0e8e4; --line: #dfd3ce; --line-soft: #ebe2de;
+  --text: #2a1d24; --muted: #6f5d65; --faint: #9b8a91;
+  --velvet: #b0213f; --brass: #a8761c; --brass-soft: rgba(168,118,28,.12);
+  --on: #148a4c; --on-soft: rgba(20,138,76,.1); --warn: #b5651d; --err: #c3243c;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.01em; }
 
-  .header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .orb {
-    width: 12px; height: 12px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #d4f8ff, var(--blue));
-    box-shadow: 0 0 16px var(--cyan);
-  }
-  .title { font-size: 18px; font-weight: 800; letter-spacing: 1.1px; }
-  .pill {
-    font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-    background: rgba(0,168,255,0.16); border: 1px solid rgba(40,229,255,0.48); color: var(--cyan);
-  }
-  .pill-amox { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.3); color: #fff; }
-  .status-pill { font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; }
-  .st-normal { background: rgba(0,168,255,0.18); border: 1px solid var(--cyan); color: var(--cyan); }
-  .st-locked { background: rgba(255,59,92,0.22); border: 1px solid var(--crimson); color: #ff8aa0; }
+.app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
 
-  .main-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; min-height: 0; }
-  .card { padding: 15px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .card-title { font-size: 13px; font-weight: 800; letter-spacing: 0.7px; }
-  .card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
-  .c-cyan { color: var(--cyan); } .c-blue { color: var(--blue); } .c-red { color: var(--crimson); } .c-amber { color: var(--amber); }
+.bar { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--line-soft); }
+.bar img { width: 28px; height: 28px; }
+.bar .name { font-family: var(--display); font-size: 18px; font-weight: 600; }
+.bar .spacer { flex: 1; }
+.icon-btn { width: 36px; height: 36px; border-radius: var(--radius-s); display: grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--raised); color: var(--text); }
+.icon-btn svg { width: 19px; height: 19px; }
 
-  .globe-stage {
-    position: relative; height: 155px; border-radius: 12px;
-    background: radial-gradient(circle at 50% 50%, rgba(0,168,255,0.12), rgba(3,8,18,0.75));
-    border: 1px solid rgba(130,210,255,0.16); overflow: hidden;
-  }
-  #net3dCanvas { width: 100%; height: 100%; display: block; }
-  .globe-badge {
-    position: absolute; bottom: 7px; left: 10px; right: 10px;
-    display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); pointer-events: none;
-  }
+.banner { margin: 14px 22px 0; padding: 10px 14px; border-radius: var(--radius-s); background: rgba(255,107,125,.1); color: var(--err); border: 1px solid rgba(255,107,125,.3); display: none; }
 
-  .picker-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
-  select.glass-select {
-    background: rgba(6,14,28,0.88); color: var(--text);
-    border: 1px solid rgba(130,210,255,0.25); border-radius: 8px;
-    padding: 7px 8px; font-size: 12px; outline: none;
-  }
-  .whitelist {
-    flex: 1; min-height: 120px; overflow-y: auto;
-    background: rgba(4,10,20,0.62); border: 1px solid rgba(130,210,255,0.14);
-    border-radius: 10px; padding: 6px; font-family: Consolas, monospace; font-size: 11.5px;
-  }
-  .wl-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
-    background: rgba(40,229,255,0.08); border: 1px solid rgba(40,229,255,0.16);
-  }
-  .wl-item button { background: transparent; border: none; color: var(--crimson); font-weight: 800; cursor: pointer; padding: 0 6px; }
+.body { min-height: 0; display: flex; flex-direction: column; }
+.main { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+.door { border-right: 1px solid var(--line-soft); padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 18px; overflow: auto; }
+.list-pane { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
 
-  .btn-row { display: grid; gap: 8px; }
-  .cols-2 { grid-template-columns: 1fr 1fr; }
-  button.btn {
-    padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700;
-    border: 1px solid rgba(130,210,255,0.22); background: rgba(255,255,255,0.07); color: var(--text);
-    transition: all 0.16s ease;
-  }
-  button.btn:hover { background: rgba(40,229,255,0.16); border-color: var(--cyan); transform: translateY(-1px); }
-  button.btn-blue {
-    background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #02101f;
-    border-color: rgba(255,255,255,0.45); box-shadow: 0 6px 22px rgba(0,168,255,0.34);
-  }
-  button.btn-danger {
-    background: linear-gradient(135deg, rgba(255,59,92,0.30), rgba(130,18,40,0.55));
-    border-color: rgba(255,59,92,0.58); color: #ffb8c5;
-  }
+/* the door: status hero */
+.scene { position: relative; height: 172px; border-radius: var(--radius); border: 1px solid var(--line-soft); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(196,43,73,.26), transparent 70%), var(--surface); }
+.scene::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .6s;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(196,43,73,.6), transparent 72%); }
+.on .scene::after { opacity: 1; }
+.scene svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.rope, .rope-shadow { fill: none; stroke-width: 9; stroke-linecap: round; transition: d .7s cubic-bezier(.5,1.5,.45,1); }
+.rope { stroke: var(--brass); }
+.rope-shadow { stroke: rgba(0,0,0,.25); }
+.post { fill: var(--brass); }
+.post-dark { fill: rgba(0,0,0,.22); }
+.floor { fill: rgba(0,0,0,.18); }
 
-  .toggle-box {
-    display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px;
-    background: rgba(4,10,22,0.52); border: 1px solid rgba(130,210,255,0.12);
-    font-size: 11.5px; color: var(--muted); cursor: pointer;
-  }
-  .toggle-box input { accent-color: var(--cyan); margin-top: 2px; }
+.state-title { font-size: 26px; line-height: 1.15; margin-top: 12px; }
+.state-sub { color: var(--muted); margin-top: 6px; max-width: 34ch; }
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: var(--raised); color: var(--muted); }
+.pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.on .pill { background: var(--on-soft); color: var(--on); }
+.on .pill i { background: var(--on); box-shadow: 0 0 0 4px rgba(61,220,132,.18); }
 
-  .right-stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  .log-box { padding: 8px 12px; display: flex; flex-direction: column; }
-  .log-scroll { flex: 1; overflow-y: auto; margin-top: 4px; font-family: Consolas, monospace; font-size: 11px; color: #b7d6f2; line-height: 1.4; }
+.big-btn { height: 52px; border-radius: 12px; font-family: var(--display); font-size: 17px; font-weight: 600;
+  background: var(--velvet); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); transition: filter .15s, transform .08s; }
+.big-btn:hover { filter: brightness(1.08); }
+.big-btn:active { transform: translateY(1px); }
+.on .big-btn { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.big-btn[disabled] { opacity: .6; cursor: progress; }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fact { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 11px; padding: 11px 13px; }
+.fact b { display: block; font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.1; }
+.fact span { color: var(--muted); font-size: 12.5px; }
+
+.net { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 11px; padding: 10px 13px 6px; }
+.net-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.net-h h3 { font-size: 14px; }
+.net-row { display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: baseline; padding: 5px 0; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line-soft); }
+.net-row:first-child { border-top: 0; }
+.net-row b { color: var(--text); font-weight: 600; }
+.net-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); transform: translateY(-1px); }
+.net-row.tunnel .dot { background: var(--brass); }
+.net-row.local .dot { background: var(--on); }
+.rules-note { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.rules-note strong { color: var(--text); font-weight: 600; }
+.restore { margin-top: auto; text-align: left; color: var(--muted); font-size: 13px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--line); }
+.restore:hover { color: var(--text); border-color: var(--brass); }
+.restore b { color: var(--text); font-weight: 600; display: block; }
+
+/* list */
+.list-head { padding: 24px 26px 14px; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.list-head h2 { font-size: 21px; }
+.list-head p { color: var(--muted); font-size: 13px; }
+.list-head .grow { flex: 1; min-width: 220px; }
+.btn { height: 36px; padding: 0 14px; border-radius: var(--radius-s); background: var(--raised); border: 1px solid var(--line); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn:hover { border-color: var(--brass); }
+.btn.primary { background: var(--brass); color: #2a1b06; border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn svg { width: 16px; height: 16px; }
+
+.list { overflow: auto; padding: 0 26px 18px; position: relative; }
+.row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-soft); margin-bottom: 8px; transition: opacity .2s; }
+.row.off { opacity: .55; }
+.avatar { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 17px; color: #fff; }
+.meta { min-width: 0; }
+.title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.path { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { display: flex; align-items: center; gap: 6px; }
+.chk { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.chk:hover { background: var(--raised); color: var(--text); }
+.chk input { accent-color: var(--brass); width: 15px; height: 15px; }
+
+.switch { position: relative; width: 42px; height: 24px; flex: none; margin-left: 4px; }
+.switch input { position: absolute; opacity: 0; inset: 0; cursor: pointer; z-index: 1; margin: 0; }
+.switch span { position: absolute; inset: 0; border-radius: 99px; background: var(--line); transition: background .15s; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--on); }
+.switch input:checked + span::after { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+.empty { margin: 8px 0; border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 40px 24px; text-align: center; color: var(--muted); }
+.empty h3 { color: var(--text); font-size: 18px; margin-bottom: 6px; }
+.empty p { max-width: 46ch; margin: 0 auto 16px; }
+.empty .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+.dropzone { position: absolute; inset: 0 26px 18px; border: 2px dashed var(--brass); border-radius: var(--radius); background: var(--brass-soft); display: none; place-items: center; font-family: var(--display); font-size: 18px; color: var(--brass); pointer-events: none; z-index: 2; }
+.dragging .dropzone { display: grid; }
+
+/* activity */
+.activity { border-top: 1px solid var(--line-soft); }
+.activity summary { list-style: none; cursor: pointer; padding: 10px 26px; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12.5px; }
+.activity summary::-webkit-details-marker { display: none; }
+.activity summary .last { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity summary:hover { color: var(--text); }
+.activity .caret { transition: transform .15s; }
+.activity[open] .caret { transform: rotate(90deg); }
+.log { max-height: 150px; overflow: auto; padding: 0 26px 12px; font-size: 12.5px; }
+.log div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 2px 0; color: var(--muted); }
+.log time { color: var(--faint); font-variant-numeric: tabular-nums; }
+.log .on { color: var(--on); } .log .off { color: var(--text); } .log .warn { color: var(--warn); } .log .error { color: var(--err); }
+
+/* dialogs */
+.scrim { position: fixed; inset: 0; background: rgba(8,5,9,.6); display: none; place-items: center; z-index: 20; padding: 20px; }
+.scrim.open { display: grid; }
+.dialog { width: min(520px, 100%); max-height: calc(100vh - 40px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+.dialog.wide { width: min(720px, 100%); }
+.dialog h2 { font-size: 21px; margin-bottom: 6px; }
+.dialog > p { color: var(--muted); margin-bottom: 18px; }
+.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+.choice { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+.choice:hover { border-color: var(--brass); }
+.choice input { accent-color: var(--brass); margin-top: 3px; width: 16px; height: 16px; }
+.choice b { display: block; font-weight: 600; }
+.choice span { color: var(--muted); font-size: 13px; }
+.opt { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.opt .txt { flex: 1; }
+.opt .txt b { display: block; font-weight: 600; }
+.opt .txt span { color: var(--muted); font-size: 13px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.seg button { padding: 5px 11px; border-radius: 7px; font-size: 13px; color: var(--muted); }
+.seg button.sel { background: var(--raised); color: var(--text); font-weight: 600; }
+.section-h { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 18px 0 2px; color: var(--brass); }
+.foot { margin-top: 16px; color: var(--faint); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; }
+.foot button { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+
+.search { height: 38px; width: 100%; padding: 0 12px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--bg); margin-bottom: 12px; }
+.running { overflow: auto; min-height: 160px; max-height: 50vh; border: 1px solid var(--line-soft); border-radius: 12px; }
+.running label { display: grid; grid-template-columns: 18px 32px 1fr auto; gap: 12px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.running label:hover { background: var(--raised); }
+.running label.listed { opacity: .5; cursor: default; }
+.running input { accent-color: var(--brass); width: 16px; height: 16px; }
+.running .avatar { width: 32px; height: 32px; border-radius: 9px; font-size: 14px; }
+.running .tag { font-size: 12px; color: var(--muted); }
+.running .none { padding: 30px; text-align: center; color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); opacity: 0; background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 9px; font-weight: 600; transition: opacity .18s, transform .18s; pointer-events: none; z-index: 40; max-width: 70vw; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 920px) {
+  body { overflow: auto; }
+  .main { grid-template-columns: 1fr; }
+  .door { border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .restore { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-  <canvas id="liquidBlueBg"></canvas>
-  <div class="shell">
-    <div class="glass header">
-      <div class="brand">
-        <div class="orb"></div>
-        <span class="title">INTERNET CONTROLLER</span>
-        <span class="pill pill-amox">by AMOx</span>
-        <span class="pill">CYBER-BLUE LIQUID GLASS • ZERO-RESOURCE TRAY</span>
-      </div>
-      <div id="headerStatus" class="status-pill st-normal">NORMAL INTERNET</div>
-    </div>
+<div class="app" id="app">
+  <header class="bar">
+    <img id="logo" alt="">
+    <span class="name">VelvetRope</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
 
-    <div class="main-grid">
-      <div class="glass card">
-        <div class="card-title c-cyan">1. ALLOWED GAMES &amp; PROGRAMS (INTERNET WHITELIST)</div>
-        <div class="card-desc">Choose 1 or more games/programs. When locked, EVERY other app on your laptop is blocked from using your internet!</div>
-
-        <div class="picker-row">
-          <select id="runningSelect" class="glass-select"></select>
-          <button class="btn" onclick="addRunningSelected()">+ Add Running</button>
-          <button class="btn" onclick="send({cmd:'get_running_apps'})" title="Refresh">↻</button>
+  <div class="body">
+    <div class="banner" id="admin-banner">VelvetRope is not running as administrator, so it cannot change network access. Close it and start it again with "Run as administrator".</div>
+    <main class="main">
+      <section class="door" aria-live="polite">
+        <div class="scene" aria-hidden="true">
+          <svg viewBox="0 0 300 172" preserveAspectRatio="xMidYMid meet">
+            <ellipse class="floor" cx="150" cy="152" rx="130" ry="9"/>
+            <rect class="post" x="68" y="58" width="12" height="86" rx="5"/><rect class="post-dark" x="75" y="60" width="4" height="82"/>
+            <circle class="post" cx="74" cy="52" r="13"/>
+            <rect class="post" x="52" y="140" width="44" height="10" rx="5"/>
+            <rect class="post" x="220" y="58" width="12" height="86" rx="5"/><rect class="post-dark" x="227" y="60" width="4" height="82"/>
+            <circle class="post" cx="226" cy="52" r="13"/>
+            <rect class="post" x="204" y="140" width="44" height="10" rx="5"/>
+            <path class="rope-shadow" id="rope-shadow" d="M74 64 C 70 110, 84 128, 98 140"/>
+            <path class="rope" id="rope" d="M74 60 C 70 106, 84 124, 98 136"/>
+          </svg>
         </div>
-
-        <div class="btn-row cols-2">
-          <button class="btn" onclick="send({cmd:'browse_exes'})">Browse .EXE Files...</button>
-          <button class="btn btn-danger" onclick="clearWhitelist()">Clear Whitelist</button>
+        <div>
+          <span class="pill"><i></i><span id="pill-text">Off</span></span>
+          <h1 class="state-title" id="state-title">Normal internet</h1>
+          <p class="state-sub" id="state-sub">Every program can go online. Turn blocking on and only the programs on your list will.</p>
         </div>
+        <button class="big-btn" id="toggle">Turn blocking on</button>
+        <div class="facts">
+          <div class="fact"><b id="f-a">0</b><span id="f-a-label">switched on</span></div>
+          <div class="fact"><b id="f-b">0</b><span id="f-b-label">on the list</span></div>
+        </div>
+        <div class="net">
+          <div class="net-h"><h3>Network</h3><button class="chk" id="net-rescan" style="padding:2px 6px">Scan again</button></div>
+          <div id="net-list"><div class="net-row"><span class="dot"></span><div>Scanning adapters…</div></div></div>
+        </div>
+        <p class="rules-note" id="rules-note"></p>
+        <button class="restore" id="restore"><b>Restore normal internet</b>Removes every VelvetRope rule right now. Also in the tray menu, and as "Restore internet" in the Start menu.</button>
+      </section>
 
-        <div class="whitelist" id="whitelistBox"></div>
-      </div>
-
-      <div class="right-stack">
-        <div class="glass card">
-          <div class="card-title c-blue">2. 3D CYBER SHIELD &amp; LOCKDOWN CONTROL</div>
-          <div class="globe-stage">
-            <canvas id="net3dCanvas"></canvas>
-            <div class="globe-badge">
-              <span>LIVE 3D NETWORK SHIELD • PAUSES AT 0% IN TRAY</span>
-              <span>Close (X) → System Tray</span>
-            </div>
+      <section class="list-pane" id="list-pane">
+        <div class="list-head">
+          <div class="grow">
+            <h2>Allowed programs</h2>
+            <p>While blocking is on, only these can use the internet. You can also drop .exe files or shortcuts here.</p>
           </div>
-          <label class="toggle-box">
-            <input type="checkbox" id="chkDnsDhcp" checked />
-            <span>Allow DNS (53), DHCP &amp; ICMP Ping (keeps Wi-Fi &amp; game servers reachable)</span>
-          </label>
-          <button class="btn btn-blue" onclick="lockInternet()">🔒 LOCK INTERNET (ONLY ALLOWED APPS)</button>
-          <button class="btn btn-danger" style="padding:11px;font-size:13px;" onclick="send({cmd:'return_normal_internet'})">🔓 RETURN TO NORMAL INTERNET</button>
+          <button class="btn" id="btn-running"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>From running apps</button>
+          <button class="btn primary" id="btn-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Choose .exe</button>
         </div>
-
-        <div class="glass card" style="flex:1;">
-          <div class="card-title c-cyan">3. LOW-LATENCY GAMING NETWORK TWEAKS</div>
-          <div class="card-desc">
-            • Disables Nagle's Algorithm (TCPNoDelay=1, TcpAckFrequency=1)<br/>
-            • Disables Windows Network Throttling &amp; ECN packet delay • Flushes DNS
-          </div>
-          <button class="btn" style="margin-top:auto;" onclick="send({cmd:'apply_net_tweaks'})">⚡ Apply Low-Latency Gaming Net Tweaks</button>
+        <div class="list" id="list">
+          <div class="dropzone">Drop to allow these programs</div>
+          <div id="rows"></div>
         </div>
-      </div>
-    </div>
+        <details class="activity" id="activity">
+          <summary><span class="caret">›</span><span>Activity</span><span class="last" id="last-log">Ready</span><button class="chk" id="open-logs" style="padding:2px 6px">Open log folder</button></summary>
+          <div class="log" id="log"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+</div>
 
-    <div class="glass log-box">
-      <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);">INTERNET CONTROLLER FIREWALL &amp; NETWORK LOG — AMOx</div>
-      <div class="log-scroll" id="logBox"></div>
+<div class="scrim" id="dlg-running" role="dialog" aria-modal="true" aria-labelledby="running-h">
+  <div class="dialog wide">
+    <h2 id="running-h">Choose from running apps</h2>
+    <p>Programs open right now. Tick the ones that should keep internet access, including any launcher or anti-cheat your game needs.</p>
+    <input class="search" id="running-search" placeholder="Filter by name or folder" aria-label="Filter running apps">
+    <div class="running" id="running-list"><div class="none">Looking for running programs…</div></div>
+    <div class="actions">
+      <button class="btn" id="running-refresh">Refresh</button>
+      <span style="flex:1"></span>
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="running-add" disabled>Allow selected</button>
     </div>
   </div>
+</div>
+
+<div class="scrim" id="dlg-settings" role="dialog" aria-modal="true" aria-labelledby="settings-h">
+  <div class="dialog">
+    <h2 id="settings-h">Settings</h2>
+    <div class="section-h">Network</div>
+    <div class="opt"><div class="txt"><b>Allow local network</b><span>Printers, file shares, casting and other devices at home stay reachable for every program.</span></div><label class="switch"><input type="checkbox" data-set="allow_lan" aria-label="Allow local network"><span></span></label></div>
+    <div class="opt"><div class="txt"><b>Keep name lookups working</b><span>Lets Windows' DNS and DHCP services run so allowed programs can find their servers. Leave this on.</span></div><label class="switch"><input type="checkbox" data-set="allow_dns" aria-label="Keep name lookups working"><span></span></label></div>
+    <div class="opt"><div class="txt"><b>Keep VPNs, ping boosters and proxies working</b><span>Detects tunnels such as OpenVPN, WireGuard, ExitLag or a local proxy, and lets them carry your allowed programs. Programs not on your list still can't get through them.</span></div><label class="switch"><input type="checkbox" data-set="keep_tunnels" aria-label="Keep VPNs, ping boosters and proxies working"><span></span></label></div>
+    <div class="opt"><div class="txt"><b>Keep blocking after a restart</b><span>Off: a restart always brings back normal internet. On: blocking turns back on when VelvetRope starts.</span></div><label class="switch"><input type="checkbox" data-set="resume_after_restart" aria-label="Keep blocking after a restart"><span></span></label></div>
+    <div class="section-h">App</div>
+    <div class="opt"><div class="txt"><b>Start with Windows</b><span>Opens in the tray when you sign in, without a UAC prompt.</span></div><label class="switch"><input type="checkbox" data-set="start_with_windows" aria-label="Start with Windows"><span></span></label></div>
+    <div class="opt"><div class="txt"><b>Start hidden in the tray</b><span>When started with Windows, don't show the window.</span></div><label class="switch"><input type="checkbox" data-set="start_minimized" aria-label="Start hidden in the tray"><span></span></label></div>
+    <div class="opt"><div class="txt"><b>Closing the window</b><span>Quitting always turns blocking off.</span></div>
+      <div class="seg" id="seg-close"><button data-v="tray">Keep in tray</button><button data-v="quit">Quit</button><button data-v="ask">Ask</button></div></div>
+    <div class="opt"><div class="txt"><b>Theme</b></div>
+      <div class="seg" id="seg-theme"><button data-v="system">System</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+    <div class="foot"><span id="version"></span><button id="s-logs">Open log folder</button><button id="s-github">Project page</button></div>
+    <div class="actions"><button class="btn primary" data-close>Done</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlg-welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-h">
+  <div class="dialog">
+    <h2 id="welcome-h">Welcome to VelvetRope</h2>
+    <p>Pick the programs that may use the internet. When you turn blocking on, everything else on this PC stays offline until you turn it off.</p>
+    <div class="section-h" style="margin-top:0">When you close the window</div>
+    <label class="choice"><input type="radio" name="w-close" value="tray" checked><div><b>Keep running in the tray</b><span>Blocking stays as it is. Open VelvetRope again from the tray icon.</span></div></label>
+    <label class="choice"><input type="radio" name="w-close" value="quit"><div><b>Quit VelvetRope</b><span>Closing the window turns blocking off and restores normal internet.</span></div></label>
+    <label class="choice" style="margin-top:14px"><input type="checkbox" id="w-autostart" checked><div><b>Start with Windows</b><span>Waits in the tray. Blocking stays off unless you turn it on.</span></div></label>
+    <div class="actions"><button class="btn primary" id="w-go">Get started</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlg-close" role="dialog" aria-modal="true" aria-labelledby="close-h">
+  <div class="dialog">
+    <h2 id="close-h">Close VelvetRope?</h2>
+    <p>Keep it in the tray so blocking keeps working, or quit and restore normal internet.</p>
+    <label class="chk" style="padding-left:0"><input type="checkbox" id="close-remember" checked> Remember my choice</label>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn" id="close-quit">Quit</button><button class="btn primary" id="close-tray">Keep in tray</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="dlg-empty" role="dialog" aria-modal="true" aria-labelledby="empty-h">
+  <div class="dialog">
+    <h2 id="empty-h">Nothing is allowed yet</h2>
+    <p>No program on your list is switched on, so blocking now takes the whole PC offline. Localhost, and the local network if allowed in settings, keep working.</p>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn primary" id="empty-go">Block everything</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
-function send(o) { window.ipc && window.ipc.postMessage(JSON.stringify(o)); }
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let whitelist = [];
-let isLocked = false;
-let isPaused = false;
-let mouseX = 0.5, mouseY = 0.5;
-let shaderRaf = null, globeRaf = null;
-
-window.__setPaused = function(paused) {
-  isPaused = !!paused;
-  if (isPaused) {
-    if (shaderRaf) { cancelAnimationFrame(shaderRaf); shaderRaf = null; }
-    if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
-  } else {
-    if (!shaderRaf && window.__startShader) window.__startShader();
-    if (!globeRaf && window.__startGlobe) window.__startGlobe();
-  }
-};
-document.addEventListener('visibilitychange', () => window.__setPaused(document.hidden));
-
-function logLine(msg) {
-  const b = document.getElementById('logBox');
-  const d = document.createElement('div');
-  d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
-  b.appendChild(d);
-  b.scrollTop = b.scrollHeight;
-}
-
-window.__onRustEvent = function(type, data) {
-  if (type === 'log') logLine(data);
-  else if (type === 'net_status') {
-    isLocked = !!data.locked;
-    const h = document.getElementById('headerStatus');
-    if (isLocked) { h.textContent = 'LOCKED — GAME-ONLY MODE'; h.className = 'status-pill st-locked'; }
-    else { h.textContent = 'NORMAL INTERNET'; h.className = 'status-pill st-normal'; }
-  } else if (type === 'running_apps') {
-    const sel = document.getElementById('runningSelect');
-    sel.innerHTML = '';
-    data.forEach(a => {
-      const opt = document.createElement('option');
-      opt.value = a.exe_path;
-      opt.textContent = `${a.name} — ${a.exe_path}`;
-      sel.appendChild(opt);
+  // IPC: every call gets a reply event with the same id.
+  let seq = 0; const pending = new Map();
+  function call(cmd, args = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      window.ipc.postMessage(JSON.stringify({ id, cmd, ...args }));
     });
-  } else if (type === 'browsed_exes') {
-    data.forEach(addToWhitelist);
   }
-};
+  const state = { settings: { apps: [] }, status: {}, running: [] };
 
-function addToWhitelist(path) {
-  if (!path) return;
-  if (!whitelist.some(p => p.toLowerCase() === path.toLowerCase())) {
-    whitelist.push(path); renderWhitelist(); logLine('Whitelisted: ' + path);
-  }
-}
-function addRunningSelected() { const sel = document.getElementById('runningSelect'); if (sel.value) addToWhitelist(sel.value); }
-function removeWhitelist(i) { whitelist.splice(i, 1); renderWhitelist(); }
-function clearWhitelist() { whitelist = []; renderWhitelist(); logLine('Cleared whitelist.'); }
-function renderWhitelist() {
-  const box = document.getElementById('whitelistBox');
-  if (!whitelist.length) {
-    box.innerHTML = '<div style="color:#6d8aa8;padding:16px;text-align:center;">No games/programs added yet. Pick a running app or browse .EXE files above.</div>';
-    return;
-  }
-  box.innerHTML = whitelist.map((p,i) => `<div class="wl-item"><span>${p}</span><button onclick="removeWhitelist(${i})">✕</button></div>`).join('');
-}
-function lockInternet() {
-  if (!whitelist.length) { logLine('ERROR: Add at least 1 program/game first!'); return; }
-  send({cmd:'lock_internet', paths: whitelist, allow_dns: document.getElementById('chkDnsDhcp').checked});
-}
-
-window.addEventListener('mousemove', e => {
-  if (isPaused) return;
-  mouseX = e.clientX / innerWidth; mouseY = e.clientY / innerHeight;
-  document.querySelectorAll('.glass').forEach(el => {
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--lx', (e.clientX - r.left) + 'px');
-    el.style.setProperty('--ly', (e.clientY - r.top) + 'px');
-  });
-});
-
-// Cyber-Blue WebGL2 Liquid Glass Fluid Shader (30 FPS eco-cap, 0% in tray)
-(function initBlueShader() {
-  const canvas = document.getElementById('liquidBlueBg');
-  const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' }) || canvas.getContext('webgl');
-  if (!gl) return;
-  const vs = `attribute vec2 pos; void main(){ gl_Position=vec4(pos,0.0,1.0); }`;
-  const fs = `
-    precision mediump float;
-    uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_lock;
-    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-    float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
-    float fbm(vec2 p){ float v=0.0, a=0.5; mat2 rot=mat2(0.8,0.6,-0.6,0.8);
-      for(int i=0;i<4;i++){ v+=a*noise(p); p=rot*p*2.02; a*=0.5; } return v; }
-    void main(){
-      vec2 uv=gl_FragCoord.xy/u_res;
-      vec2 p=(gl_FragCoord.xy-0.5*u_res)/min(u_res.x,u_res.y);
-      vec2 m=(u_mouse-0.5)*1.4; float t=u_time*0.20;
-      vec2 q=vec2(fbm(p*2.0+vec2(t,-t*0.6)), fbm(p*2.0+vec2(-t*0.5,t*0.8)+3.7));
-      float dM=length(p-vec2(m.x,-m.y));
-      float rip=sin(dM*12.0-u_time*3.0)*exp(-dM*2.5)*0.12;
-      vec2 r=vec2(fbm(p*2.1+2.2*q+vec2(2.1,7.4)+rip), fbm(p*2.1+2.2*q+vec2(6.8,3.1)-rip));
-      float f=fbm(p*1.8+2.0*r);
-      vec3 cA=mix(vec3(0.02,0.68,1.0), vec3(1.0,0.22,0.40), u_lock);
-      vec3 cB=mix(vec3(0.18,0.32,0.98), vec3(0.12,0.52,0.98), u_lock);
-      vec3 col=mix(vec3(0.015,0.035,0.08), cB*0.38, smoothstep(0.2,0.78,f));
-      col=mix(col, cA*0.48, smoothstep(0.42,0.95,length(q)));
-      float caustic=pow(clamp(dot(q,r)*1.3,0.0,1.0),4.0);
-      col+=mix(cA,vec3(0.85,0.96,1.0),0.55)*caustic*0.52;
-      col+=cA*exp(-dM*3.4)*0.22;
-      col*=1.0-0.36*dot(uv-0.5,uv-0.5);
-      gl_FragColor=vec4(col,1.0);
-    }`;
-  function comp(t,s){ const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
-  const prog=gl.createProgram(); gl.attachShader(prog,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(prog,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(prog); gl.useProgram(prog);
-  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
-  const loc=gl.getAttribLocation(prog,'pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  const uRes=gl.getUniformLocation(prog,'u_res'), uTime=gl.getUniformLocation(prog,'u_time'), uMouse=gl.getUniformLocation(prog,'u_mouse'), uLock=gl.getUniformLocation(prog,'u_lock');
-  function resize(){ canvas.width=Math.floor(innerWidth*0.65); canvas.height=Math.floor(innerHeight*0.65); gl.viewport(0,0,canvas.width,canvas.height); }
-  addEventListener('resize', resize); resize();
-  let start=performance.now(), lastDraw=0, smoothLock=0;
-  function frame(now){
-    if (isPaused) { shaderRaf = null; return; }
-    shaderRaf = requestAnimationFrame(frame);
-    if (now - lastDraw < 33) return;
-    lastDraw = now;
-    smoothLock += ((isLocked ? 1 : 0) - smoothLock) * 0.06;
-    gl.uniform2f(uRes, canvas.width, canvas.height);
-    gl.uniform1f(uTime, (now-start)*0.001);
-    gl.uniform2f(uMouse, mouseX, mouseY);
-    gl.uniform1f(uLock, smoothLock);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
-  window.__startShader = () => { if (!isPaused) shaderRaf = requestAnimationFrame(frame); };
-  window.__startShader();
-})();
-
-// 3D Rotating Cyber Network Globe & Shield (30 FPS eco-cap, 0% in tray)
-(function init3DGlobe() {
-  const c = document.getElementById('net3dCanvas'), ctx = c.getContext('2d');
-  const nodes = [];
-  for (let i = 0; i < 42; i++) {
-    const phi = Math.acos(1 - 2 * (i + 0.5) / 42);
-    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-    nodes.push({ x: Math.sin(phi)*Math.cos(theta), y: Math.cos(phi), z: Math.sin(phi)*Math.sin(theta) });
-  }
-  let rotY = 0, lastDraw = 0;
-  function loop(now) {
-    if (isPaused) { globeRaf = null; return; }
-    globeRaf = requestAnimationFrame(loop);
-    if (now - lastDraw < 33) return;
-    lastDraw = now;
-    const r = c.getBoundingClientRect();
-    if (c.width !== Math.floor(r.width) || c.height !== Math.floor(r.height)) { c.width=Math.max(260,Math.floor(r.width)); c.height=Math.max(120,Math.floor(r.height)); }
-    ctx.clearRect(0,0,c.width,c.height);
-    rotY += 0.018;
-    const pitch = (mouseY - 0.5) * 0.6;
-    const R = 52, cx = c.width/2, cy = c.height*0.47;
-    const primary = isLocked ? '#ff4d6d' : '#28e5ff';
-
-    const proj = nodes.map(n => {
-      const x1 = n.x*Math.cos(rotY) - n.z*Math.sin(rotY);
-      const z1 = n.x*Math.sin(rotY) + n.z*Math.cos(rotY);
-      const y2 = n.y*Math.cos(pitch) - z1*Math.sin(pitch);
-      const z2 = n.y*Math.sin(pitch) + z1*Math.cos(pitch);
-      const s = 260 / (260 + z2*R);
-      return { x: cx + x1*R*s, y: cy + y2*R*s, z: z2, s };
-    });
-
-    ctx.strokeStyle = isLocked ? 'rgba(255,77,109,0.28)' : 'rgba(40,229,255,0.26)';
-    ctx.lineWidth = 0.9;
-    for (let i = 0; i < proj.length; i++) {
-      for (let j = i + 1; j < proj.length; j++) {
-        const dx = proj[i].x - proj[j].x, dy = proj[i].y - proj[j].y;
-        if (dx*dx + dy*dy < 980) {
-          ctx.beginPath(); ctx.moveTo(proj[i].x, proj[i].y); ctx.lineTo(proj[j].x, proj[j].y); ctx.stroke();
+  window.vr = {
+    on(ev, data) {
+      switch (ev) {
+        case 'reply': {
+          const p = pending.get(data.id); if (!p) return; pending.delete(data.id);
+          data.ok ? p.resolve(data.data) : p.reject(new Error(data.error));
+          break;
         }
+        case 'log': addLog(data); break;
+        case 'status': renderStatus(data); break;
+        case 'apps': state.settings.apps = data; renderApps(); renderStatus(state.status); break;
+        case 'added': reportAdded(data); break;
+        case 'close_prompt': openDlg('#dlg-close'); break;
+        case 'network': renderNetwork(data); break;
+        case 'rescan': loadNetwork(); break;
       }
     }
-    proj.forEach(p => {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.3*p.s, 0, Math.PI*2);
-      ctx.fillStyle = primary; ctx.fill();
-    });
-  }
-  window.__startGlobe = () => { if (!isPaused) globeRaf = requestAnimationFrame(loop); };
-  window.__startGlobe();
-})();
+  };
 
-renderWhitelist();
-logLine('Internet Controller v2.0 (by AMOx) ready. Closing window hides to System Tray at 0% GPU/CPU.');
-send({cmd: 'get_status'});
-send({cmd: 'get_running_apps'});
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800); }
+  function openDlg(sel) { const d = $(sel); d.classList.add('open'); const f = d.querySelector('input:not([disabled]), .btn.primary'); f && f.focus(); }
+  function closeDlg(el) { (el.closest('.scrim') || el).classList.remove('open'); }
+  $$('[data-close]').forEach(b => b.addEventListener('click', () => closeDlg(b)));
+  $$('.scrim').forEach(s => s.addEventListener('mousedown', e => { if (e.target === s && s.id !== 'dlg-welcome') closeDlg(s); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.scrim.open').filter(s => s.id !== 'dlg-welcome').forEach(closeDlg); });
+
+  const hues = [345, 18, 38, 160, 200, 260, 300];
+  function avatar(name) {
+    const n = (name || '?').trim() || '?'; let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const hue = hues[h % hues.length];
+    return `<div class="avatar" style="background:linear-gradient(160deg,hsl(${hue} 58% 46%),hsl(${hue} 62% 30%))">${esc(n[0].toUpperCase())}</div>`;
+  }
+  const fileOf = p => String(p).split(/[\\/]/).pop();
+
+  function applyTheme(t) {
+    const dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(state.settings.theme));
+
+  // Status: the rope hooks across the posts while blocking is on.
+  const ROPE_OFF = ['M74 60 C 70 106, 84 124, 98 136', 'M74 64 C 70 110, 84 128, 98 140'];
+  const ROPE_ON = ['M74 54 C 110 104, 190 104, 226 54', 'M74 58 C 110 112, 190 112, 226 58'];
+  function renderStatus(st) {
+    state.status = st || {};
+    const on = !!state.status.active;
+    $('#app').classList.toggle('on', on);
+    $('#rope').setAttribute('d', on ? ROPE_ON[0] : ROPE_OFF[0]);
+    $('#rope-shadow').setAttribute('d', on ? ROPE_ON[1] : ROPE_OFF[1]);
+    $('#pill-text').textContent = on ? 'Blocking on' : 'Off';
+    const apps = state.settings.apps || [];
+    const enabled = apps.filter(a => a.enabled).length;
+    const last = state.status.last || {};
+    if (on) {
+      const n = last.allowed ?? 0;
+      $('#state-title').textContent = n ? 'Only your list is online' : 'This PC is offline';
+      $('#state-sub').textContent = n
+        ? `${n} program${n === 1 ? '' : 's'} can use the internet. Everything else waits behind the rope.`
+        : 'Nothing on the list is switched on, so no program can reach the internet.';
+      $('#toggle').textContent = 'Turn blocking off';
+      $('#f-a').textContent = n; $('#f-a-label').textContent = last.helpers ? `allowed, +${last.helpers} helpers` : 'allowed now';
+      $('#f-b').textContent = (last.since || '–').slice(0, 5); $('#f-b-label').textContent = 'blocking since';
+    } else {
+      $('#state-title').textContent = 'Normal internet';
+      $('#state-sub').textContent = 'Every program can go online. Turn blocking on and only the programs on your list will.';
+      $('#toggle').textContent = 'Turn blocking on';
+      $('#f-a').textContent = enabled; $('#f-a-label').textContent = 'switched on';
+      $('#f-b').textContent = apps.length; $('#f-b-label').textContent = 'on the list';
+    }
+    const s = state.settings;
+    $('#rules-note').innerHTML = [
+      s.allow_lan ? '<strong>Local network</strong> stays open for every program.' : '<strong>Local network</strong> is blocked too.',
+      s.allow_dns ? '<strong>Name lookups</strong> keep working for allowed programs.' : '<strong>Name lookups</strong> are blocked, so allowed programs may fail to connect.',
+      '<strong>Localhost</strong> is never blocked.',
+    ].join(' ');
+  }
+
+  async function setActive(on) {
+    const b = $('#toggle'); b.disabled = true;
+    try { renderStatus(await call('set_active', { on })); toast(on ? 'Blocking is on' : 'Normal internet restored'); }
+    catch (e) { toast(e.message); }
+    finally { b.disabled = false; }
+  }
+  $('#toggle').addEventListener('click', () => {
+    if (state.status.active) return setActive(false);
+    if (!(state.settings.apps || []).some(a => a.enabled)) return openDlg('#dlg-empty');
+    setActive(true);
+  });
+  $('#empty-go').addEventListener('click', () => { closeDlg($('#dlg-empty')); setActive(true); });
+  $('#restore').addEventListener('click', async () => { renderStatus(await call('restore')); toast('Normal internet restored'); });
+
+  // The list
+  function renderApps() {
+    const apps = state.settings.apps || [];
+    if (!apps.length) {
+      $('#rows').innerHTML = `<div class="empty"><h3>Your list is empty</h3>
+        <p>Add the game or program that should stay online. If it needs a launcher or anti-cheat to connect, add those too.</p>
+        <div class="btns"><button class="btn" data-act="running">From running apps</button><button class="btn primary" data-act="pick">Choose .exe</button></div></div>`;
+      return;
+    }
+    $('#rows').innerHTML = apps.map((a, i) => {
+      const name = a.name || fileOf(a.path);
+      return `<div class="row ${a.enabled ? '' : 'off'}" data-i="${i}">
+        ${avatar(name)}
+        <div class="meta"><div class="title">${esc(name)}</div><div class="path" title="${esc(a.path)}">${esc(a.path)}</div></div>
+        <div class="tools">
+          <label class="chk" title="Also allow every other .exe in this program's folder and its sub-folders: launchers, crash reporters, helpers">
+            <input type="checkbox" data-act="folder" ${a.include_folder ? 'checked' : ''}> Include its folder</label>
+          <button class="icon-btn" data-act="reveal" title="Open folder" aria-label="Open folder of ${esc(name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+          <button class="icon-btn" data-act="remove" title="Remove from list" aria-label="Remove ${esc(name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+          <label class="switch" title="${a.enabled ? 'Allowed' : 'Not allowed'}"><input type="checkbox" data-act="enable" aria-label="Allow ${esc(name)}" ${a.enabled ? 'checked' : ''}><span></span></label>
+        </div></div>`;
+    }).join('');
+  }
+  $('#rows').addEventListener('click', async e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'pick') return pick();
+    if (act === 'running') return openRunning();
+    const row = el.closest('.row'); if (!row) return;
+    const app = state.settings.apps[+row.dataset.i];
+    if (act === 'remove') {
+      state.settings.apps = await call('remove', { path: app.path });
+      renderApps(); renderStatus(state.status); toast(`Removed ${app.name || fileOf(app.path)}`);
+    }
+    if (act === 'reveal') call('open', { what: 'folder', path: app.path });
+  });
+  $('#rows').addEventListener('change', async e => {
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const app = state.settings.apps[+el.closest('.row').dataset.i];
+    const args = { path: app.path };
+    if (el.dataset.act === 'enable') args.enabled = el.checked;
+    if (el.dataset.act === 'folder') args.include_folder = el.checked;
+    try { state.settings.apps = await call('update_app', args); } catch (err) { toast(err.message); }
+    renderApps(); renderStatus(state.status);
+  });
+
+  function reportAdded(r) {
+    state.settings.apps = r.apps; renderApps(); renderStatus(state.status);
+    const n = r.added.length;
+    if (n) toast(n === 1 ? `Added ${fileOf(r.added[0])}` : `Added ${n} programs`);
+    else if (r.rejected.length) toast(`${fileOf(r.rejected[0].path)}: ${r.rejected[0].why}`);
+  }
+  async function pick() { try { reportAdded(await call('pick')); } catch (e) { toast(e.message); } }
+  $('#btn-pick').addEventListener('click', pick);
+
+  // Drop highlight; the files themselves arrive through the native drop handler.
+  let dragDepth = 0;
+  const pane = $('#list-pane');
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; pane.classList.add('dragging'); });
+  window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; pane.classList.remove('dragging'); } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; pane.classList.remove('dragging'); });
+
+  // Running apps
+  function renderRunning() {
+    const q = $('#running-search').value.trim().toLowerCase();
+    const listed = new Set((state.settings.apps || []).map(a => a.path.toLowerCase()));
+    const items = state.running.filter(a => !q || a.name.toLowerCase().includes(q) || a.path.toLowerCase().includes(q));
+    $('#running-list').innerHTML = items.length ? items.map(a => {
+      const on = listed.has(a.path.toLowerCase());
+      return `<label class="${on ? 'listed' : ''}"><input type="checkbox" value="${esc(a.path)}" ${on ? 'checked disabled' : ''}>
+        ${avatar(a.name)}<div style="min-width:0"><div class="title">${esc(a.name)}</div><div class="path" title="${esc(a.path)}">${esc(a.path)}</div></div>
+        <span class="tag">${on ? 'On the list' : a.count > 1 ? a.count + ' processes' : ''}</span></label>`;
+    }).join('') : `<div class="none">${q ? 'No running program matches.' : 'No programs found.'}</div>`;
+    updateRunningBtn();
+  }
+  function updateRunningBtn() {
+    const n = $$('#running-list input:checked:not(:disabled)').length;
+    $('#running-add').disabled = !n;
+    $('#running-add').textContent = n > 1 ? `Allow ${n} programs` : 'Allow selected';
+  }
+  async function loadRunning() {
+    $('#running-list').innerHTML = '<div class="none">Looking for running programs…</div>';
+    try { state.running = await call('running'); } catch { state.running = []; }
+    renderRunning();
+  }
+  function openRunning() { $('#running-search').value = ''; openDlg('#dlg-running'); loadRunning(); }
+  $('#btn-running').addEventListener('click', openRunning);
+  $('#running-refresh').addEventListener('click', loadRunning);
+  $('#running-search').addEventListener('input', renderRunning);
+  $('#running-list').addEventListener('change', updateRunningBtn);
+  $('#running-add').addEventListener('click', async () => {
+    const paths = $$('#running-list input:checked:not(:disabled)').map(i => i.value);
+    closeDlg($('#dlg-running'));
+    reportAdded(await call('add', { paths }));
+  });
+
+  // Network panel: adapters, tunnels and what is kept online automatically.
+  function renderNetwork(n) {
+    if (!n) return;
+    const rows = n.adapters.map(a => a.tunnel
+      ? `<div class="net-row tunnel"><span class="dot"></span><div><b>${esc(a.name)}</b> tunnel${state.settings.keep_tunnels ? ', kept working' : ''}</div></div>`
+      : `<div class="net-row local"><span class="dot"></span><div><b>${esc(a.name)}</b> ${esc(a.v4[0] || '')}${a.gateway ? ', gateway ' + esc(a.gateway) : ''}</div></div>`);
+    const auto = [...n.tunnel_apps, ...n.proxy_apps];
+    if (auto.length) rows.push(`<div class="net-row"><span class="dot"></span><div>${state.settings.keep_tunnels ? 'Kept online automatically' : 'Detected (not auto-allowed)'}: <b>${auto.map(esc).join(', ')}</b></div></div>`);
+    if (!rows.length) rows.push('<div class="net-row"><span class="dot"></span><div>No connected network adapter found.</div></div>');
+    $('#net-list').innerHTML = rows.join('');
+  }
+  async function loadNetwork() { try { renderNetwork(await call('network')); } catch {} }
+  $('#net-rescan').addEventListener('click', loadNetwork);
+
+  // Activity log
+  function addLog(e) {
+    const d = document.createElement('div');
+    d.innerHTML = `<time>${esc(e.t)}</time><span class="${esc(e.level)}">${esc(e.msg)}</span>`;
+    const log = $('#log'); log.appendChild(d);
+    while (log.children.length > 300) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+    $('#last-log').textContent = e.msg;
+  }
+  $('#open-logs').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); call('open', { what: 'logs' }); });
+
+  // Settings
+  function renderSettings() {
+    const s = state.settings;
+    $$('[data-set]').forEach(i => i.checked = !!s[i.dataset.set]);
+    $$('#seg-close button').forEach(b => b.classList.toggle('sel', b.dataset.v === s.close_action));
+    $$('#seg-theme button').forEach(b => b.classList.toggle('sel', b.dataset.v === s.theme));
+  }
+  async function setSettings(patch) {
+    try {
+      const r = await call('settings_set', { settings: patch });
+      state.settings = { ...r.settings, start_with_windows: r.autostart };
+    } catch (e) { toast(e.message); }
+    renderSettings(); renderStatus(state.status); applyTheme(state.settings.theme);
+    if ('keep_tunnels' in patch || 'allow_lan' in patch) loadNetwork();
+  }
+  $$('[data-set]').forEach(i => i.addEventListener('change', () => setSettings({ [i.dataset.set]: i.checked })));
+  $$('#seg-close button').forEach(b => b.addEventListener('click', () => setSettings({ close_action: b.dataset.v })));
+  $$('#seg-theme button').forEach(b => b.addEventListener('click', () => setSettings({ theme: b.dataset.v })));
+  $('#btn-settings').addEventListener('click', () => { renderSettings(); openDlg('#dlg-settings'); });
+  $('#s-logs').addEventListener('click', () => call('open', { what: 'logs' }));
+  $('#s-github').addEventListener('click', () => call('open', { what: 'github' }));
+
+  // Close prompt and first run
+  $('#close-tray').addEventListener('click', () => { closeDlg($('#dlg-close')); call('close_choice', { action: 'tray', remember: $('#close-remember').checked }); });
+  $('#close-quit').addEventListener('click', () => call('close_choice', { action: 'quit', remember: $('#close-remember').checked }));
+  $('#w-go').addEventListener('click', async () => {
+    const close = document.querySelector('input[name="w-close"]:checked').value;
+    await setSettings({ close_action: close, start_with_windows: $('#w-autostart').checked, first_run_done: true });
+    closeDlg($('#dlg-welcome'));
+    toast(close === 'tray' ? 'Closing the window keeps VelvetRope in the tray' : 'Closing the window quits VelvetRope');
+  });
+
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+  $('#logo').src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c42648"/><stop offset="1" stop-color="#680e2a"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#g)"/><g fill="#f0c05c"><rect x="16" y="20" width="4" height="29" rx="2"/><rect x="44" y="20" width="4" height="29" rx="2"/><circle cx="18" cy="18" r="5"/><circle cx="46" cy="18" r="5"/><rect x="11" y="48" width="14" height="4" rx="2"/><rect x="39" y="48" width="14" height="4" rx="2"/></g><path d="M18 20 C 26 36, 38 36, 46 20" fill="none" stroke="#ffe8b2" stroke-width="4.5" stroke-linecap="round"/></svg>');
+
+  (async () => {
+    try {
+      const d = await call('init');
+      state.settings = { ...d.settings, start_with_windows: d.autostart };
+      applyTheme(state.settings.theme);
+      $('#version').textContent = `VelvetRope ${d.version}`;
+      $('#admin-banner').style.display = d.admin ? 'none' : 'block';
+      renderApps(); renderStatus(d.status);
+      if (!state.settings.first_run_done) openDlg('#dlg-welcome');
+      loadNetwork();
+    } catch (e) { addLog({ t: '', level: 'error', msg: e.message }); }
+  })();
+})();
 </script>
 </body>
 </html>

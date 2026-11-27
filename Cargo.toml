@@ -1,8 +1,15 @@
 [package]
-name = "InternetController"
-version = "2.0.0"
+name = "VelvetRope"
+version = "3.0.0"
 edition = "2021"
 authors = ["AMOx"]
+license = "MIT"
+description = "VelvetRope: only the apps on your list get internet. Everything else waits behind the rope."
+repository = "https://github.com/AMOvx/VelvetRope"
+
+[[bin]]
+name = "VelvetRope"
+path = "src/main.rs"
 
 [dependencies]
 tao = "0.30"
@@ -10,11 +17,30 @@ wry = "0.47"
 tray-icon = "0.19"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-winreg = "0.52"
 rfd = "0.15"
+
+[dependencies.windows-sys]
+version = "0.59"
+features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+    "Win32_System_Rpc",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WindowsFilteringPlatform",
+    "Win32_Networking_WinSock",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+]
 
 [profile.release]
 opt-level = 3
 lto = true
 codegen-units = 1
 strip = true
+panic = "unwind"
