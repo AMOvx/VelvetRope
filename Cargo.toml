@@ -1,0 +1,20 @@
+[package]
+name = "InternetController"
+version = "2.0.0"
+edition = "2021"
+authors = ["AMOx"]
+
+[dependencies]
+tao = "0.30"
+wry = "0.47"
+tray-icon = "0.19"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+winreg = "0.52"
+rfd = "0.15"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

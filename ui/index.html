@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Internet Controller — by AMOx</title>
+<style>
+  :root {
+    --blue: #00a8ff;
+    --cyan: #28e5ff;
+    --indigo: #5b7cfa;
+    --amber: #ffb830;
+    --crimson: #ff3b5c;
+    --text: #eef6ff;
+    --muted: #8ea9c4;
+    --glass-border: rgba(130, 210, 255, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #030812; color: var(--text);
+    font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  }
+  #liquidBlueBg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+  .shell {
+    position: relative; z-index: 2;
+    display: grid; grid-template-rows: auto 1fr 112px;
+    gap: 12px; height: 100vh; padding: 16px 18px;
+  }
+  .glass {
+    position: relative;
+    background: linear-gradient(135deg, rgba(100,200,255,0.10) 0%, rgba(8,18,34,0.56) 50%, rgba(40,140,255,0.05) 100%);
+    backdrop-filter: blur(26px) saturate(195%) contrast(1.06);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.48), inset 0 1px 1px rgba(180,235,255,0.28);
+    overflow: hidden;
+    transition: border-color 0.25s ease;
+  }
+  .glass::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(360px circle at var(--lx, 50%) var(--ly, 50%), rgba(40,229,255,0.18), rgba(0,168,255,0.06) 38%, transparent 70%);
+  }
+  .glass::after {
+    content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(180,235,255,0.6), transparent);
+    pointer-events: none;
+  }
+  .glass:hover { border-color: rgba(40, 229, 255, 0.48); }
+
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .orb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #d4f8ff, var(--blue));
+    box-shadow: 0 0 16px var(--cyan);
+  }
+  .title { font-size: 18px; font-weight: 800; letter-spacing: 1.1px; }
+  .pill {
+    font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: rgba(0,168,255,0.16); border: 1px solid rgba(40,229,255,0.48); color: var(--cyan);
+  }
+  .pill-amox { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.3); color: #fff; }
+  .status-pill { font-size: 12px; font-weight: 800; padding: 5px 12px; border-radius: 999px; }
+  .st-normal { background: rgba(0,168,255,0.18); border: 1px solid var(--cyan); color: var(--cyan); }
+  .st-locked { background: rgba(255,59,92,0.22); border: 1px solid var(--crimson); color: #ff8aa0; }
+
+  .main-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; min-height: 0; }
+  .card { padding: 15px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .card-title { font-size: 13px; font-weight: 800; letter-spacing: 0.7px; }
+  .card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .c-cyan { color: var(--cyan); } .c-blue { color: var(--blue); } .c-red { color: var(--crimson); } .c-amber { color: var(--amber); }
+
+  .globe-stage {
+    position: relative; height: 155px; border-radius: 12px;
+    background: radial-gradient(circle at 50% 50%, rgba(0,168,255,0.12), rgba(3,8,18,0.75));
+    border: 1px solid rgba(130,210,255,0.16); overflow: hidden;
+  }
+  #net3dCanvas { width: 100%; height: 100%; display: block; }
+  .globe-badge {
+    position: absolute; bottom: 7px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); pointer-events: none;
+  }
+
+  .picker-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+  select.glass-select {
+    background: rgba(6,14,28,0.88); color: var(--text);
+    border: 1px solid rgba(130,210,255,0.25); border-radius: 8px;
+    padding: 7px 8px; font-size: 12px; outline: none;
+  }
+  .whitelist {
+    flex: 1; min-height: 120px; overflow-y: auto;
+    background: rgba(4,10,20,0.62); border: 1px solid rgba(130,210,255,0.14);
+    border-radius: 10px; padding: 6px; font-family: Consolas, monospace; font-size: 11.5px;
+  }
+  .wl-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
+    background: rgba(40,229,255,0.08); border: 1px solid rgba(40,229,255,0.16);
+  }
+  .wl-item button { background: transparent; border: none; color: var(--crimson); font-weight: 800; cursor: pointer; padding: 0 6px; }
+
+  .btn-row { display: grid; gap: 8px; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  button.btn {
+    padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 12px; font-weight: 700;
+    border: 1px solid rgba(130,210,255,0.22); background: rgba(255,255,255,0.07); color: var(--text);
+    transition: all 0.16s ease;
+  }
+  button.btn:hover { background: rgba(40,229,255,0.16); border-color: var(--cyan); transform: translateY(-1px); }
+  button.btn-blue {
+    background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #02101f;
+    border-color: rgba(255,255,255,0.45); box-shadow: 0 6px 22px rgba(0,168,255,0.34);
+  }
+  button.btn-danger {
+    background: linear-gradient(135deg, rgba(255,59,92,0.30), rgba(130,18,40,0.55));
+    border-color: rgba(255,59,92,0.58); color: #ffb8c5;
+  }
+
+  .toggle-box {
+    display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px;
+    background: rgba(4,10,22,0.52); border: 1px solid rgba(130,210,255,0.12);
+    font-size: 11.5px; color: var(--muted); cursor: pointer;
+  }
+  .toggle-box input { accent-color: var(--cyan); margin-top: 2px; }
+
+  .right-stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .log-box { padding: 8px 12px; display: flex; flex-direction: column; }
+  .log-scroll { flex: 1; overflow-y: auto; margin-top: 4px; font-family: Consolas, monospace; font-size: 11px; color: #b7d6f2; line-height: 1.4; }
+</style>
+</head>
+<body>
+  <canvas id="liquidBlueBg"></canvas>
+  <div class="shell">
+    <div class="glass header">
+      <div class="brand">
+        <div class="orb"></div>
+        <span class="title">INTERNET CONTROLLER</span>
+        <span class="pill pill-amox">by AMOx</span>
+        <span class="pill">CYBER-BLUE LIQUID GLASS • ZERO-RESOURCE TRAY</span>
+      </div>
+      <div id="headerStatus" class="status-pill st-normal">NORMAL INTERNET</div>
+    </div>
+
+    <div class="main-grid">
+      <div class="glass card">
+        <div class="card-title c-cyan">1. ALLOWED GAMES &amp; PROGRAMS (INTERNET WHITELIST)</div>
+        <div class="card-desc">Choose 1 or more games/programs. When locked, EVERY other app on your laptop is blocked from using your internet!</div>
+
+        <div class="picker-row">
+          <select id="runningSelect" class="glass-select"></select>
+          <button class="btn" onclick="addRunningSelected()">+ Add Running</button>
+          <button class="btn" onclick="send({cmd:'get_running_apps'})" title="Refresh">↻</button>
+        </div>
+
+        <div class="btn-row cols-2">
+          <button class="btn" onclick="send({cmd:'browse_exes'})">Browse .EXE Files...</button>
+          <button class="btn btn-danger" onclick="clearWhitelist()">Clear Whitelist</button>
+        </div>
+
+        <div class="whitelist" id="whitelistBox"></div>
+      </div>
+
+      <div class="right-stack">
+        <div class="glass card">
+          <div class="card-title c-blue">2. 3D CYBER SHIELD &amp; LOCKDOWN CONTROL</div>
+          <div class="globe-stage">
+            <canvas id="net3dCanvas"></canvas>
+            <div class="globe-badge">
+              <span>LIVE 3D NETWORK SHIELD • PAUSES AT 0% IN TRAY</span>
+              <span>Close (X) → System Tray</span>
+            </div>
+          </div>
+          <label class="toggle-box">
+            <input type="checkbox" id="chkDnsDhcp" checked />
+            <span>Allow DNS (53), DHCP &amp; ICMP Ping (keeps Wi-Fi &amp; game servers reachable)</span>
+          </label>
+          <button class="btn btn-blue" onclick="lockInternet()">🔒 LOCK INTERNET (ONLY ALLOWED APPS)</button>
+          <button class="btn btn-danger" style="padding:11px;font-size:13px;" onclick="send({cmd:'return_normal_internet'})">🔓 RETURN TO NORMAL INTERNET</button>
+        </div>
+
+        <div class="glass card" style="flex:1;">
+          <div class="card-title c-cyan">3. LOW-LATENCY GAMING NETWORK TWEAKS</div>
+          <div class="card-desc">
+            • Disables Nagle's Algorithm (TCPNoDelay=1, TcpAckFrequency=1)<br/>
+            • Disables Windows Network Throttling &amp; ECN packet delay • Flushes DNS
+          </div>
+          <button class="btn" style="margin-top:auto;" onclick="send({cmd:'apply_net_tweaks'})">⚡ Apply Low-Latency Gaming Net Tweaks</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass log-box">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);">INTERNET CONTROLLER FIREWALL &amp; NETWORK LOG — AMOx</div>
+      <div class="log-scroll" id="logBox"></div>
+    </div>
+  </div>
+
+<script>
+function send(o) { window.ipc && window.ipc.postMessage(JSON.stringify(o)); }
+
+let whitelist = [];
+let isLocked = false;
+let isPaused = false;
+let mouseX = 0.5, mouseY = 0.5;
+let shaderRaf = null, globeRaf = null;
+
+window.__setPaused = function(paused) {
+  isPaused = !!paused;
+  if (isPaused) {
+    if (shaderRaf) { cancelAnimationFrame(shaderRaf); shaderRaf = null; }
+    if (globeRaf) { cancelAnimationFrame(globeRaf); globeRaf = null; }
+  } else {
+    if (!shaderRaf && window.__startShader) window.__startShader();
+    if (!globeRaf && window.__startGlobe) window.__startGlobe();
+  }
+};
+document.addEventListener('visibilitychange', () => window.__setPaused(document.hidden));
+
+function logLine(msg) {
+  const b = document.getElementById('logBox');
+  const d = document.createElement('div');
+  d.textContent = `[${new Date().toTimeString().slice(0,8)}] ${msg}`;
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+
+window.__onRustEvent = function(type, data) {
+  if (type === 'log') logLine(data);
+  else if (type === 'net_status') {
+    isLocked = !!data.locked;
+    const h = document.getElementById('headerStatus');
+    if (isLocked) { h.textContent = 'LOCKED — GAME-ONLY MODE'; h.className = 'status-pill st-locked'; }
+    else { h.textContent = 'NORMAL INTERNET'; h.className = 'status-pill st-normal'; }
+  } else if (type === 'running_apps') {
+    const sel = document.getElementById('runningSelect');
+    sel.innerHTML = '';
+    data.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.exe_path;
+      opt.textContent = `${a.name} — ${a.exe_path}`;
+      sel.appendChild(opt);
+    });
+  } else if (type === 'browsed_exes') {
+    data.forEach(addToWhitelist);
+  }
+};
+
+function addToWhitelist(path) {
+  if (!path) return;
+  if (!whitelist.some(p => p.toLowerCase() === path.toLowerCase())) {
+    whitelist.push(path); renderWhitelist(); logLine('Whitelisted: ' + path);
+  }
+}
+function addRunningSelected() { const sel = document.getElementById('runningSelect'); if (sel.value) addToWhitelist(sel.value); }
+function removeWhitelist(i) { whitelist.splice(i, 1); renderWhitelist(); }
+function clearWhitelist() { whitelist = []; renderWhitelist(); logLine('Cleared whitelist.'); }
+function renderWhitelist() {
+  const box = document.getElementById('whitelistBox');
+  if (!whitelist.length) {
+    box.innerHTML = '<div style="color:#6d8aa8;padding:16px;text-align:center;">No games/programs added yet. Pick a running app or browse .EXE files above.</div>';
+    return;
+  }
+  box.innerHTML = whitelist.map((p,i) => `<div class="wl-item"><span>${p}</span><button onclick="removeWhitelist(${i})">✕</button></div>`).join('');
+}
+function lockInternet() {
+  if (!whitelist.length) { logLine('ERROR: Add at least 1 program/game first!'); return; }
+  send({cmd:'lock_internet', paths: whitelist, allow_dns: document.getElementById('chkDnsDhcp').checked});
+}
+
+window.addEventListener('mousemove', e => {
+  if (isPaused) return;
+  mouseX = e.clientX / innerWidth; mouseY = e.clientY / innerHeight;
+  document.querySelectorAll('.glass').forEach(el => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--lx', (e.clientX - r.left) + 'px');
+    el.style.setProperty('--ly', (e.clientY - r.top) + 'px');
+  });
+});
+
+// Cyber-Blue WebGL2 Liquid Glass Fluid Shader (30 FPS eco-cap, 0% in tray)
+(function initBlueShader() {
+  const canvas = document.getElementById('liquidBlueBg');
+  const gl = canvas.getContext('webgl2', { powerPreference: 'low-power' }) || canvas.getContext('webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 pos; void main(){ gl_Position=vec4(pos,0.0,1.0); }`;
+  const fs = `
+    precision mediump float;
+    uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_lock;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+    float fbm(vec2 p){ float v=0.0, a=0.5; mat2 rot=mat2(0.8,0.6,-0.6,0.8);
+      for(int i=0;i<4;i++){ v+=a*noise(p); p=rot*p*2.02; a*=0.5; } return v; }
+    void main(){
+      vec2 uv=gl_FragCoord.xy/u_res;
+      vec2 p=(gl_FragCoord.xy-0.5*u_res)/min(u_res.x,u_res.y);
+      vec2 m=(u_mouse-0.5)*1.4; float t=u_time*0.20;
+      vec2 q=vec2(fbm(p*2.0+vec2(t,-t*0.6)), fbm(p*2.0+vec2(-t*0.5,t*0.8)+3.7));
+      float dM=length(p-vec2(m.x,-m.y));
+      float rip=sin(dM*12.0-u_time*3.0)*exp(-dM*2.5)*0.12;
+      vec2 r=vec2(fbm(p*2.1+2.2*q+vec2(2.1,7.4)+rip), fbm(p*2.1+2.2*q+vec2(6.8,3.1)-rip));
+      float f=fbm(p*1.8+2.0*r);
+      vec3 cA=mix(vec3(0.02,0.68,1.0), vec3(1.0,0.22,0.40), u_lock);
+      vec3 cB=mix(vec3(0.18,0.32,0.98), vec3(0.12,0.52,0.98), u_lock);
+      vec3 col=mix(vec3(0.015,0.035,0.08), cB*0.38, smoothstep(0.2,0.78,f));
+      col=mix(col, cA*0.48, smoothstep(0.42,0.95,length(q)));
+      float caustic=pow(clamp(dot(q,r)*1.3,0.0,1.0),4.0);
+      col+=mix(cA,vec3(0.85,0.96,1.0),0.55)*caustic*0.52;
+      col+=cA*exp(-dM*3.4)*0.22;
+      col*=1.0-0.36*dot(uv-0.5,uv-0.5);
+      gl_FragColor=vec4(col,1.0);
+    }`;
+  function comp(t,s){ const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+  const prog=gl.createProgram(); gl.attachShader(prog,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(prog,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(prog); gl.useProgram(prog);
+  const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(prog,'pos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const uRes=gl.getUniformLocation(prog,'u_res'), uTime=gl.getUniformLocation(prog,'u_time'), uMouse=gl.getUniformLocation(prog,'u_mouse'), uLock=gl.getUniformLocation(prog,'u_lock');
+  function resize(){ canvas.width=Math.floor(innerWidth*0.65); canvas.height=Math.floor(innerHeight*0.65); gl.viewport(0,0,canvas.width,canvas.height); }
+  addEventListener('resize', resize); resize();
+  let start=performance.now(), lastDraw=0, smoothLock=0;
+  function frame(now){
+    if (isPaused) { shaderRaf = null; return; }
+    shaderRaf = requestAnimationFrame(frame);
+    if (now - lastDraw < 33) return;
+    lastDraw = now;
+    smoothLock += ((isLocked ? 1 : 0) - smoothLock) * 0.06;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, (now-start)*0.001);
+    gl.uniform2f(uMouse, mouseX, mouseY);
+    gl.uniform1f(uLock, smoothLock);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+  window.__startShader = () => { if (!isPaused) shaderRaf = requestAnimationFrame(frame); };
+  window.__startShader();
+})();
+
+// 3D Rotating Cyber Network Globe & Shield (30 FPS eco-cap, 0% in tray)
+(function init3DGlobe() {
+  const c = document.getElementById('net3dCanvas'), ctx = c.getContext('2d');
+  const nodes = [];
+  for (let i = 0; i < 42; i++) {
+    const phi = Math.acos(1 - 2 * (i + 0.5) / 42);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    nodes.push({ x: Math.sin(phi)*Math.cos(theta), y: Math.cos(phi), z: Math.sin(phi)*Math.sin(theta) });
+  }
+  let rotY = 0, lastDraw = 0;
+  function loop(now) {
+    if (isPaused) { globeRaf = null; return; }
+    globeRaf = requestAnimationFrame(loop);
+    if (now - lastDraw < 33) return;
+    lastDraw = now;
+    const r = c.getBoundingClientRect();
+    if (c.width !== Math.floor(r.width) || c.height !== Math.floor(r.height)) { c.width=Math.max(260,Math.floor(r.width)); c.height=Math.max(120,Math.floor(r.height)); }
+    ctx.clearRect(0,0,c.width,c.height);
+    rotY += 0.018;
+    const pitch = (mouseY - 0.5) * 0.6;
+    const R = 52, cx = c.width/2, cy = c.height*0.47;
+    const primary = isLocked ? '#ff4d6d' : '#28e5ff';
+
+    const proj = nodes.map(n => {
+      const x1 = n.x*Math.cos(rotY) - n.z*Math.sin(rotY);
+      const z1 = n.x*Math.sin(rotY) + n.z*Math.cos(rotY);
+      const y2 = n.y*Math.cos(pitch) - z1*Math.sin(pitch);
+      const z2 = n.y*Math.sin(pitch) + z1*Math.cos(pitch);
+      const s = 260 / (260 + z2*R);
+      return { x: cx + x1*R*s, y: cy + y2*R*s, z: z2, s };
+    });
+
+    ctx.strokeStyle = isLocked ? 'rgba(255,77,109,0.28)' : 'rgba(40,229,255,0.26)';
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < proj.length; i++) {
+      for (let j = i + 1; j < proj.length; j++) {
+        const dx = proj[i].x - proj[j].x, dy = proj[i].y - proj[j].y;
+        if (dx*dx + dy*dy < 980) {
+          ctx.beginPath(); ctx.moveTo(proj[i].x, proj[i].y); ctx.lineTo(proj[j].x, proj[j].y); ctx.stroke();
+        }
+      }
+    }
+    proj.forEach(p => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.3*p.s, 0, Math.PI*2);
+      ctx.fillStyle = primary; ctx.fill();
+    });
+  }
+  window.__startGlobe = () => { if (!isPaused) globeRaf = requestAnimationFrame(loop); };
+  window.__startGlobe();
+})();
+
+renderWhitelist();
+logLine('Internet Controller v2.0 (by AMOx) ready. Closing window hides to System Tray at 0% GPU/CPU.');
+send({cmd: 'get_status'});
+send({cmd: 'get_running_apps'});
+</script>
+</body>
+</html>
